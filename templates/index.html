@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Fake News Detection</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+<div class="page-wrapper">
+
+    <!-- Header -->
+    <header class="hero">
+        <div class="logo-icon">📰</div>
+
+        <div>
+            <h1>Fake News Detection System</h1>
+            <p>Analyze any news article and detect whether it's Real or Fake using ML + AI</p>
+        </div>
+    </header>
+
+
+    <!-- Input Section -->
+    <section class="input-section">
+
+        <form action="/predict" method="POST" id="newsForm">
+
+            <label for="news">Paste News Article</label>
+
+            <textarea
+                id="news"
+                name="news"
+                placeholder="Paste your news article here..."
+                required>{{ news if news else "" }}</textarea>
+
+            <button type="submit" id="predictBtn">
+                <span class="search-icon">⌕</span>
+                <span id="buttonText">Predict</span>
+            </button>
+
+        </form>
+
+    </section>
+
+
+    <!-- Loading Section -->
+    <section class="checking-section" id="loadingSection">
+
+        <div class="checking-header">
+
+            <div class="spinner"></div>
+
+            <div>
+                <h2>Checking News...</h2>
+                <p id="loadingText">
+                    Please wait while we analyze the news article
+                </p>
+            </div>
+
+        </div>
+
+
+        <!-- Analysis Steps -->
+        <div class="analysis-steps">
+
+            <div class="step active">
+                <div class="step-icon">📄</div>
+
+                <div>
+                    <h3>Reading News</h3>
+                    <p>Extracting content</p>
+                </div>
+            </div>
+
+            <div class="step-line"></div>
+
+            <div class="step" id="mlStep">
+                <div class="step-icon">◎</div>
+
+                <div>
+                    <h3>ML Model Analysis</h3>
+                    <p>Analyzing patterns</p>
+                </div>
+            </div>
+
+            <div class="step-line"></div>
+
+            <div class="step" id="aiStep">
+                <div class="step-icon">✦</div>
+
+                <div>
+                    <h3>AI Analysis</h3>
+                    <p>Generating insights</p>
+                </div>
+            </div>
+
+        </div>
+
+    </section>
+
+
+    {% if prediction %}
+
+    <!-- Result Section -->
+    <section class="result-card
+        {% if 'Fake' in prediction %}fake-result{% else %}real-result{% endif %}">
+
+        <div class="result-left">
+
+            <div class="result-icon">
+                {% if 'Fake' in prediction %}
+                    ✕
+                {% else %}
+                    ✓
+                {% endif %}
+            </div>
+
+            <div>
+                <h2>
+                    {% if 'Fake' in prediction %}
+                        Fake News
+                    {% else %}
+                        Real News
+                    {% endif %}
+                </h2>
+
+                <p>
+                    {% if 'Fake' in prediction %}
+                        This news is highly likely to be fake.
+                    {% else %}
+                        This news is likely to be real.
+                    {% endif %}
+                </p>
+            </div>
+
+        </div>
+
+
+        <div class="confidence-section">
+
+            <span>Confidence Score</span>
+
+            <h2>{{ confidence }}%</h2>
+<div class="confidence-bar">
+   <div class="confidence-bar">
+    <div class="confidence-fill"
+         data-confidence="{{ confidence }}">
+    </div>
+</div>
+        </div>
+
+    </section>
+
+
+    <!-- AI Analysis -->
+    {% if ai_data %}
+
+<section class="ai-section">
+
+    <div class="ai-title">
+
+        <div class="ai-icon">🤖</div>
+
+        <div>
+            <h2>AI Analysis</h2>
+            <p>AI-powered insights based on the news content and ML prediction.</p>
+        </div>
+
+    </div>
+
+
+    <div class="analysis-grid">
+
+        <!-- Reason -->
+        <div class="analysis-box">
+
+            <div class="box-icon">🎯</div>
+
+            <div>
+                <h3>Why this may be Real or Fake</h3>
+                <p>{{ ai_data.reason }}</p>
+            </div>
+
+        </div>
+
+
+        <!-- Indicators -->
+        <div class="analysis-box">
+
+            <div class="box-icon">⚠️</div>
+
+            <div>
+                <h3>Key Indicators</h3>
+
+                <ul class="indicator-list">
+
+                    {% for indicator in ai_data.indicators %}
+                        <li>{{ indicator }}</li>
+                    {% endfor %}
+
+                </ul>
+
+            </div>
+
+        </div>
+
+
+        <!-- Summary -->
+        <div class="analysis-box">
+
+            <div class="box-icon">📄</div>
+
+            <div>
+                <h3>Brief Summary</h3>
+                <p>{{ ai_data.summary }}</p>
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+{% endif %}
+    {% endif %}
+
+
+    <!-- Footer -->
+    <footer>
+        Powered by Machine Learning & Gemini AI ✦
+    </footer>
+
+</div>
+
+
+<script>
+
+const form = document.getElementById("newsForm");
+const loadingSection = document.getElementById("loadingSection");
+const loadingText = document.getElementById("loadingText");
+const buttonText = document.getElementById("buttonText");
+
+const mlStep = document.getElementById("mlStep");
+const aiStep = document.getElementById("aiStep");
+
+
+form.addEventListener("submit", function () {
+
+    loadingSection.classList.add("show");
+
+    buttonText.textContent = "Checking...";
+
+    setTimeout(() => {
+
+        loadingText.textContent =
+            "Machine Learning model is analyzing patterns...";
+
+        mlStep.classList.add("active");
+
+    }, 700);
+
+
+    setTimeout(() => {
+
+        loadingText.textContent =
+            "Gemini AI is generating insights...";
+
+        aiStep.classList.add("active");
+
+    }, 1600);
+
+});
+const confidenceFill = document.querySelector(".confidence-fill");
+
+if (confidenceFill) {
+    const confidence = confidenceFill.dataset.confidence;
+    confidenceFill.style.width = confidence + "%";
+}
+</script>
+
+</body>
+</html>
