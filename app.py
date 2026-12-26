@@ -13,9 +13,9 @@ app = Flask(__name__)
 
 
 # Gemini API
-client = genai.Client(
-    api_key=os.getenv("GEMINI_API_KEY")
-)
+api_key = os.getenv("GEMINI_API_KEY")
+client = genai.Client(api_key=api_key) if api_key else None
+app.config["MAX_CONTENT_LENGTH"] = 128 * 1024
 
 
 @app.route("/")
@@ -26,10 +26,16 @@ def home():
 @app.route("/predict", methods=["POST"])
 def predict():
 
-    news = request.form["news"]
+    news = request.form.get("news", "").strip()
+    if not news or len(news) > 20000:
+        return render_template("index.html", prediction="Enter news text between 1 and 20,000 characters.", confidence=0, ai_data={"reason": "Input validation failed.", "indicators": [], "summary": ""}, news=news), 400
 
     # ML Prediction
-    result, confidence = predict_news(news)
+    try:
+        result, confidence = predict_news(news)
+    except Exception:
+        app.logger.exception("Classifier processing failed")
+        return render_template("index.html", prediction="Classifier unavailable", confidence=0, ai_data={"reason": "The model could not process this request.", "indicators": [], "summary": ""}, news=news), 503
 
     # Gemini Prompt
     prompt = f"""
@@ -64,6 +70,8 @@ Rules:
 """
 
     try:
+        if client is None:
+            raise RuntimeError("Optional Gemini explanation is not configured")
         response = client.models.generate_content(
             model="gemini-2.5-flash-lite",
             contents=prompt,
@@ -73,11 +81,16 @@ Rules:
         )
 
         ai_data = json.loads(response.text)
+        if not isinstance(ai_data, dict):
+            raise ValueError("Expected a JSON object")
+        ai_data = {
+            "reason": str(ai_data.get("reason", "")),
+            "indicators": [str(x) for x in ai_data.get("indicators", [])] if isinstance(ai_data.get("indicators", []), list) else [],
+            "summary": str(ai_data.get("summary", ""))
+        }
 
     except Exception as e:
-        print("\n========== GEMINI ERROR ==========")
-        print(repr(e))
-        print("==================================\n")
+        app.logger.info("Optional explanation unavailable")
 
         ai_data = {
             "reason": "Gemini AI analysis could not be generated.",
@@ -100,5 +113,5 @@ if __name__ == "__main__":
     app.run(
         host="0.0.0.0",
         port=5000,
-        debug=True
+        debug=False
     )
